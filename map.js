@@ -37,10 +37,10 @@ const CRS_EqualEarth = L.extend({}, L.CRS.Earth, {
 // ---------- Mapa ----------
 const map = L.map('map', {
   crs: CRS_EqualEarth,
-  minZoom: 1,
+  minZoom: 2,
   maxZoom: 8,
   attributionControl: true
-}).setView([0, 0], 1);
+}).setView([0, 0], 2);
  
 // ---------- Estilo ----------
 map.getContainer().style.background = '#fff';
@@ -92,15 +92,6 @@ fetch(NE + 'ne_50m_admin_0_countries.geojson')
     }).addTo(map);
     countries = geo.features;
     drawNames();
- 
-    // Lagos, encima de los países
-    fetch(NE + 'ne_50m_lakes.geojson')
-      .then(res => res.json())
-      .then(lakes => L.geoJSON(lakes, {
-        interactive: false,
-        style: { color: '#c4cbce', weight: 0.5, fillColor: '#d4dadc', fillOpacity: 1 }
-      }).addTo(map))
-      .catch(err => console.error('No se pudieron cargar los lagos:', err));
   })
   .catch(err => console.error('No se pudieron cargar los países:', err));
  

@@ -42,6 +42,7 @@ const map = L.map('map', {
   attributionControl: true
 }).setView([0, 0], 1);
  
+// ---------- Estilo ----------
 map.getContainer().style.background = '#fff';
  
 // Contorno del globo (océano)
@@ -49,11 +50,36 @@ const outline = [];
 for (let lat = -90; lat <= 90; lat += 2) outline.push([lat, 180]);
 for (let lat = 90; lat >= -90; lat -= 2) outline.push([lat, -180]);
 L.polygon(outline, {
-  color: '#9bb0bd', weight: 1, fillColor: '#d4e3ec', fillOpacity: 1, interactive: false
+  color: '#c4cbce', weight: 1, fillColor: '#d4dadc', fillOpacity: 1, interactive: false
 }).addTo(map);
  
 // Países (vectoriales: los mosaicos Mercator no sirven en esta proyección)
-fetch('https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/ne_110m_admin_0_countries.geojson')
+const NE = 'https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/';
+ 
+// Nombres de países en español; aparecen según el nivel de zoom
+map.createPane('nombres').style.zIndex = 420;
+map.getPane('nombres').style.pointerEvents = 'none';
+const names = L.layerGroup().addTo(map);
+let countries = [];
+ 
+function drawNames() {
+  names.clearLayers();
+  countries.forEach(({ properties: p }) => {
+    if (p.MIN_LABEL > map.getZoom() + 0.5) return;
+    L.marker([p.LABEL_Y, p.LABEL_X], {
+      pane: 'nombres', interactive: false, keyboard: false,
+      icon: L.divIcon({ className: 'pais', html: `<span>${p.NAME_ES}</span>`, iconSize: [0, 0] })
+    }).addTo(names);
+  });
+}
+map.on('zoomend', drawNames);
+ 
+document.head.insertAdjacentHTML('beforeend', `<style>
+  .pais span { position: absolute; transform: translate(-50%, -50%); white-space: nowrap;
+    font: 11px system-ui, sans-serif; color: #6b6f73; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
+</style>`);
+ 
+fetch(NE + 'ne_50m_admin_0_countries.geojson')
   .then(res => {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res.json();
@@ -62,8 +88,19 @@ fetch('https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/n
     L.geoJSON(geo, {
       interactive: false,
       attribution: 'Natural Earth',
-      style: { color: '#b5b5b0', weight: 0.7, fillColor: '#f7f7f4', fillOpacity: 1 }
+      style: { color: '#c9c9c9', weight: 0.7, fillColor: '#fafaf8', fillOpacity: 1 }
     }).addTo(map);
+    countries = geo.features;
+    drawNames();
+ 
+    // Lagos, encima de los países
+    fetch(NE + 'ne_50m_lakes.geojson')
+      .then(res => res.json())
+      .then(lakes => L.geoJSON(lakes, {
+        interactive: false,
+        style: { color: '#c4cbce', weight: 0.5, fillColor: '#d4dadc', fillOpacity: 1 }
+      }).addTo(map))
+      .catch(err => console.error('No se pudieron cargar los lagos:', err));
   })
   .catch(err => console.error('No se pudieron cargar los países:', err));
  
